@@ -39,7 +39,11 @@ public final class SynthEngine {
     private var engPhase: Float = 0
     private var engPhaseSub: Float = 0
     private var engPhase2: Float = 0
+    private var engFilter1: Float = 0     // 2-pole resonant LPF sweeping the full engine body
+    private var engFilter2: Float = 0
     private var lpfState: Float = 0
+    private var clinkEnv: Float = 0
+    private var clinkPhase: Float = 0
     private var windState: Float = 0
     private var windState2: Float = 0
     private var musicPhase: Float = 0
@@ -136,6 +140,32 @@ public final class SynthEngine {
     }
 
     @inline(__always)
+    private static func triangle(_ phase: Float) -> Float {
+        let f = phase - floorf(phase)
+        return f < 0.5 ? (f * 4.0 - 1.0) : (3.0 - f * 4.0)
+    }
+
+    @inline(__always)
+    private static func richSaw(_ phase: Float) -> Float {
+        // Full 12-harmonic band-limited sawtooth for thick, warm diesel growl through resonant LPF.
+        let x = phase * 2.0 * Float.pi
+        var s: Float = 0
+        s += sinf(x)
+        s += sinf(2 * x) * 0.500
+        s += sinf(3 * x) * 0.333
+        s += sinf(4 * x) * 0.250
+        s += sinf(5 * x) * 0.200
+        s += sinf(6 * x) * 0.167
+        s += sinf(7 * x) * 0.143
+        s += sinf(8 * x) * 0.125
+        s += sinf(9 * x) * 0.111
+        s += sinf(10 * x) * 0.100
+        s += sinf(11 * x) * 0.091
+        s += sinf(12 * x) * 0.083
+        return s * 0.52
+    }
+
+    @inline(__always)
     private static func tanhfFast(_ x: Float) -> Float {
         let c = max(-3.0, min(3.0, x))
         let c2 = c * c
@@ -219,35 +249,48 @@ public final class SynthEngine {
             // 1. Continuous player tank engine.
             if playSound && active {
                 if hiRes {
-                    let load = min(1.0, smoothThrottle + smoothTurn * 0.55)
-                    let fireFreq: Float = 32.0 + load * 48.0
-                    engPhase = fmodf(engPhase + fireFreq * dt, 1.0)
-                    engPhaseSub = fmodf(engPhaseSub + fireFreq * 0.5 * dt, 1.0)
-                    engPhase2 = fmodf(engPhase2 + fireFreq * 1.5 * dt, 1.0)
+                    let load = min(1.0, smoothThrottle + smoothTurn * 0.52)
+                    // Matching Web's rich sawtooth + sub-triangle diesel body swept by a 2-pole LPF!
+                    let sawFreq: Float = 34.0 + load * 44.0
+                    let subFreq: Float = 17.0 + load * 22.0
+                    engPhase = fmodf(engPhase + sawFreq * dt, 1.0)
+                    engPhaseSub = fmodf(engPhaseSub + subFreq * dt, 1.0)
+                    engPhase2 = fmodf(engPhase2 + sawFreq * 1.5 * dt, 1.0)
 
-                    let diesel = Self.softSaw(engPhase) * 0.48
-                        + sinf(engPhaseSub * twoPi) * 0.36
-                        + sinf(engPhase2 * twoPi) * 0.14
+                    let rawBody = Self.richSaw(engPhase) * 0.68
+                        + Self.triangle(engPhaseSub) * 0.54
+                        + sinf(engPhase2 * twoPi) * 0.10
+
+                    // Filtered exhaust grit blended subtly into the swept filter.
                     let n = Self.nextWhiteNoise(&lfsr)
-                    let alpha = min(0.35, 0.02 + load * 0.05)
-                    lpfState += (n - lpfState) * alpha
-                    let exhaust = lpfState * (0.22 + load * 0.32)
+                    lpfState += (n - lpfState) * (0.04 + load * 0.08)
+                    let engineIn = rawBody + lpfState * (0.18 + load * 0.26)
 
-                    treadPos += (0.5 + load * 10.5) * dt
+                    // Smooth 2-pole LPF opening from 180 Hz (idle rumble) to 420 Hz (full throttle growl).
+                    let cutoffHz = 180.0 + load * 240.0
+                    let fAlpha = min(0.45, (twoPi * cutoffHz) / sampleRate)
+                    engFilter1 += (engineIn - engFilter1) * fAlpha
+                    engFilter2 += (engFilter1 - engFilter2) * fAlpha
+
+                    // Soft damped metallic tread thump (no harsh 1-sample DC click!).
+                    treadPos += (0.4 + load * 8.5) * dt
                     let tIdx = Int(treadPos)
-                    var clink: Float = 0
                     if tIdx != prevTreadTick {
                         prevTreadTick = tIdx
-                        clink = 0.058 * load
+                        clinkEnv = min(1.0, load * 0.9)
                     }
-                    let eng = (diesel + exhaust) * (0.14 + load * 0.09) + clink
+                    clinkEnv *= expf(-dt * 42.0)
+                    clinkPhase = fmodf(clinkPhase + 165.0 * dt, 1.0)
+                    let tread = sinf(clinkPhase * twoPi) * clinkEnv * 0.042
+
+                    let eng = engFilter2 * (0.20 + load * 0.12) + tread
                     outL += eng
                     outR += eng
 
                     if smoothTurn > 0.12 {
-                        let servo = sinf(engPhase2 * twoPi * 4.1) * 0.018 * smoothTurn
-                        outL += servo * 0.9
-                        outR += servo * 1.1
+                        let servo = sinf(engPhase2 * twoPi * 3.8) * 0.016 * smoothTurn
+                        outL += servo * 0.92
+                        outR += servo * 1.08
                     }
                 } else {
                     let load = min(1.0, smoothThrottle + smoothTurn * 0.5)

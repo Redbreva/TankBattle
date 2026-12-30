@@ -5,7 +5,7 @@
 set -euo pipefail
 
 cd "$(dirname "$0")"
-VERSION="${1:-1.0.0}"
+VERSION="${1:-1.0.1}"
 NAME="TankBattle-v${VERSION}-macOS-arm64"
 BUILD_DIR="${TANKBATTLE_BUILD_DIR:-$HOME/Developer/Builds/TankBattle}"
 DIST="$BUILD_DIR/dist"

@@ -1,6 +1,6 @@
 ---
 title: Tank Battle
-subtitle: macOS Native Edition — Version 1.0
+subtitle: macOS Native Edition — Version 1.0.1
 cover: ../hero_hires.png
 cover_alt: Tank Battle Hi-Res desert basin with armored tank and flying saucer
 palette: 3A2016 B85420 F5DEC0
