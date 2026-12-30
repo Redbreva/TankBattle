@@ -1,0 +1,25 @@
+# macOS
+.DS_Store
+*.DS_Store
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+.venv
+.venv/
+venv
+venv/
+*.egg-info/
+dist/
+build/
+
+# Swift
+.build/
+.swiftpm/
+
+# Built user guide PDF (shipped in release downloads)
+*_UserGuide.pdf
+
+# Blender backups
+*.blend1
