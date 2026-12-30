@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Tank Battle — Web Edition</title>
+  <link rel="icon" type="image/png" href="AppIcon.png">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main id="shell">
+    <div id="viewport-wrap">
+      <canvas id="gl-canvas" width="1024" height="768"></canvas>
+      <canvas id="hud-canvas" width="1024" height="768"></canvas>
+    </div>
+    <nav id="fkey-strip" aria-label="Function keys"></nav>
+  </main>
+  <script type="module" src="tankbattle.js"></script>
+</body>
+</html>

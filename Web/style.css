@@ -1,0 +1,96 @@
+:root {
+  color-scheme: dark;
+  --bg: #000;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+html, body {
+  width: 100%;
+  height: 100%;
+  background: var(--bg);
+  color: #fff;
+  overflow: hidden;
+  font-family: ui-monospace, "Menlo", monospace;
+  user-select: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+#shell {
+  width: min(100vw, calc(100vh * 1024 / 832));
+  aspect-ratio: 1024 / 832;
+  display: flex;
+  flex-direction: column;
+  background: #000;
+  box-shadow: 0 24px 80px rgba(0, 0, 0, 0.75);
+}
+
+#viewport-wrap {
+  position: relative;
+  width: 100%;
+  flex: 1 1 auto;
+  aspect-ratio: 4 / 3;
+  background: #000;
+  overflow: hidden;
+}
+
+#gl-canvas, #hud-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+#fkey-strip {
+  width: 100%;
+  aspect-ratio: 1024 / 64;
+  background: #1c1a18;
+  border-top: 2px solid #6e6252;
+  display: grid;
+  grid-template-columns: repeat(12, 1fr);
+  gap: 0.4%;
+  padding: 0.55% 0.8%;
+}
+
+.fkey {
+  border: 1px solid #0c0a0a;
+  border-radius: 4px;
+  background: linear-gradient(180deg, #e14c38 0%, #ba2416 14%, #ba2416 86%, #70100a 100%);
+  color: #fff;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 2px 1px;
+  cursor: pointer;
+  font: 700 clamp(7px, 0.95vw, 11px) / 1.15 "Menlo", ui-monospace, monospace;
+  text-align: center;
+}
+
+.fkey:hover:not(.dim) {
+  background: linear-gradient(180deg, #f86c56 0%, #da3422 14%, #da3422 86%, #7d150c 100%);
+}
+
+.fkey.on {
+  background: linear-gradient(180deg, #6ec3ff 0%, #2c84c8 14%, #2c84c8 86%, #144473 100%);
+}
+
+.fkey.on:hover {
+  background: linear-gradient(180deg, #8cd0ff 0%, #409ee4 14%, #409ee4 86%, #1c538c 100%);
+}
+
+.fkey.dim {
+  background: linear-gradient(180deg, #5c3832 0%, #462824 14%, #462824 86%, #280e0a 100%);
+  color: #8c7870;
+  cursor: default;
+}
+
+.fkey .lbl { color: #fff0b9; font-size: 0.95em; }
+.fkey.dim .lbl { color: #8c7870; }
+.fkey .ttl { color: #fff; font-size: 0.88em; }
+.fkey.dim .ttl { color: #8c7870; }
+.fkey .sts { color: #ffe46e; font-size: 0.84em; }
+.fkey.dim .sts { color: #8c7870; }
