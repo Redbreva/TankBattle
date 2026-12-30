@@ -46,7 +46,9 @@ html, body {
 
 #fkey-strip {
   width: 100%;
+  flex: 0 0 auto;
   aspect-ratio: 1024 / 64;
+  container-type: inline-size;
   background: #1c1a18;
   border-top: 2px solid #6e6252;
   display: grid;
@@ -66,8 +68,9 @@ html, body {
   justify-content: center;
   padding: 2px 1px;
   cursor: pointer;
-  font: 700 clamp(7px, 0.95vw, 11px) / 1.15 "Menlo", ui-monospace, monospace;
+  font: 700 1.07cqi / 1.1 "Menlo", ui-monospace, monospace;
   text-align: center;
+  white-space: nowrap;
 }
 
 .fkey:hover:not(.dim) {
@@ -88,9 +91,9 @@ html, body {
   cursor: default;
 }
 
-.fkey .lbl { color: #fff0b9; font-size: 0.95em; }
+.fkey .lbl { color: #fff0b9; font-size: 1.10em; }
 .fkey.dim .lbl { color: #8c7870; }
-.fkey .ttl { color: #fff; font-size: 0.88em; }
+.fkey .ttl { color: #fff; font-size: 1.00em; }
 .fkey.dim .ttl { color: #8c7870; }
-.fkey .sts { color: #ffe46e; font-size: 0.84em; }
+.fkey .sts { color: #ffe46e; font-size: 1.00em; }
 .fkey.dim .sts { color: #8c7870; }

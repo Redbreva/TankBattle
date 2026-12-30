@@ -285,4 +285,35 @@ final class TankBattleCoreTests: XCTestCase {
             }
         }
     }
+
+    func testSaucerAvoidsObstaclesAndNeverClips() {
+        let sim = Simulation()
+        sim.startNewGame()
+        sim.player.invulnerableTimer = 100
+        // Aim a saucer directly at the pyramid at (-26, 38) and the monolith at (4, 96).
+        for obs in [sim.world.obstacles[0], sim.world.obstacles[4]] {
+            var saucer = EnemyTank(id: 99, kind: .saucer, x: obs.x - 45, z: obs.z, heading: Float.pi * 0.5)
+            saucer.speed = 11.5
+            saucer.y = 4.8
+            sim.enemies = [saucer]
+            var exited = false
+            for _ in 0..<600 {
+                sim.step(dt: 1.0 / 60.0, input: PlayerInput())
+                if let s = sim.enemies.first(where: { $0.id == 99 }) {
+                    for o in sim.world.obstacles {
+                        let d = hypotf(s.x - o.x, s.z - o.z)
+                        XCTAssertGreaterThanOrEqual(d, o.radius + s.radius - 0.01, "Saucer clipped obstacle at (\(o.x), \(o.z))")
+                    }
+                    if s.x > obs.x + 25 {
+                        exited = true
+                        break
+                    }
+                } else {
+                    exited = true
+                    break
+                }
+            }
+            XCTAssertTrue(exited, "Saucer should smoothly pass around obstacle at (\(obs.x), \(obs.z))")
+        }
+    }
 }

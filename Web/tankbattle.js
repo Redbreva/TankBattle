@@ -233,9 +233,18 @@ class TankSim {
 
   _spawnSaucer() {
     const side = Math.random() < 0.5 ? -1 : 1;
+    const startX = side * 125;
+    let startZ = Math.max(-95, Math.min(95, this.player.z + 48 + Math.random()*40));
+    for (const o of this.world.obstacles) {
+      const minD = o.radius + 8.0;
+      if (Math.hypot(startX - o.x, startZ - o.z) < minD) {
+        startZ = o.z + (startZ >= o.z ? minD : -minD);
+      }
+    }
+    startZ = Math.max(-95, Math.min(95, startZ));
     this.enemies.push({
-      id: this.nextId++, kind: 'saucer', x: side*125, y: 4.8,
-      z: Math.max(-95, Math.min(95, this.player.z + 48 + Math.random()*40)),
+      id: this.nextId++, kind: 'saucer', x: startX, y: 4.8,
+      z: startZ,
       heading: side < 0 ? Math.PI*0.5 : -Math.PI*0.5, speed: 11.5, treadPhase: 0,
       recoil: 0, fireCooldown: 99, telegraphTimer: 0, aiTimer: 99, aiState: 'patrol', tx: 0, tz: 0,
       radius: 3.6, alive: true,
@@ -420,7 +429,33 @@ class TankSim {
     this.enemies = this.enemies.filter(e => {
       if (!e.alive) return false;
       if (e.kind === 'saucer') {
-        e.x += Math.sin(e.heading)*e.speed*dt; e.y = 4.8 + Math.sin(this.time*2.4+e.id)*0.65; e.treadPhase += dt*3;
+        const dirX = Math.sin(e.heading) >= 0 ? 1 : -1;
+        let steerZ = 0;
+        for (const o of this.world.obstacles) {
+          const clearance = o.radius + e.radius + 4.5;
+          const aheadX = (o.x - e.x) * dirX;
+          const dz = e.z - o.z;
+          if (aheadX > -clearance && aheadX < clearance + 16 && Math.abs(dz) < clearance + 6) {
+            const weight = Math.max(0, 1 - Math.max(0, aheadX) / (clearance + 16));
+            const side = dz === 0 ? (e.id % 2 === 0 ? 1 : -1) : (dz > 0 ? 1 : -1);
+            steerZ += side * (0.4 + weight * 1.4);
+          }
+        }
+        e.x += dirX * e.speed * dt;
+        e.z += Math.max(-e.speed * 0.9, Math.min(e.speed * 0.9, steerZ * e.speed)) * dt;
+        for (const o of this.world.obstacles) {
+          const minD = o.radius + e.radius + 0.5;
+          const dx = e.x - o.x, dz = e.z - o.z;
+          const d2 = dx * dx + dz * dz;
+          if (d2 < minD * minD) {
+            const d = Math.sqrt(Math.max(d2, 0.0001));
+            e.x = o.x + (dx / d) * minD;
+            e.z = o.z + (dz / d) * minD;
+          }
+        }
+        e.z = Math.max(-ARENA_HALF + 18, Math.min(ARENA_HALF - 18, e.z));
+        e.y = 4.8 + Math.sin(this.time*2.4+e.id)*0.65;
+        e.treadPhase += dt*3;
         return Math.abs(e.x) <= ARENA_HALF - 6;
       }
       if (e.kind === 'missile') {

@@ -503,7 +503,14 @@ public final class Simulation {
     private func spawnSaucer() {
         let side: Float = rng.nextFloat() < 0.5 ? -1 : 1
         let startX = side * 125
-        let startZ = max(-95, min(95, player.z + rng.range(48, 88)))
+        var startZ = max(-95, min(95, player.z + rng.range(48, 88)))
+        for obs in world.obstacles {
+            let minDist = obs.radius + 8.0
+            if hypotf(startX - obs.x, startZ - obs.z) < minDist {
+                startZ = obs.z + (startZ >= obs.z ? minDist : -minDist)
+            }
+        }
+        startZ = max(-95, min(95, startZ))
         var saucer = EnemyTank(id: nextEnemyID, kind: .saucer, x: startX, z: startZ, heading: side < 0 ? Float.pi * 0.5 : -Float.pi * 0.5)
         saucer.speed = 11.5
         saucer.y = 4.8
@@ -520,9 +527,36 @@ public final class Simulation {
 
         for var e in enemies where e.alive {
             if e.kind == .saucer {
-                // Peaceful bonus target gliding horizontally across the sky.
-                e.x += sinf(e.heading) * e.speed * dt
-                e.z += cosf(e.heading) * e.speed * dt
+                // Peaceful bonus target gliding across the arena while steering smoothly around cover.
+                let dirX: Float = sinf(e.heading) >= 0 ? 1 : -1
+                var steerZ: Float = 0
+                for obs in world.obstacles {
+                    let clearance = obs.radius + e.radius + 4.5
+                    let aheadX = (obs.x - e.x) * dirX
+                    let dz = e.z - obs.z
+                    if aheadX > -clearance && aheadX < clearance + 16 && abs(dz) < clearance + 6 {
+                        let weight = max(0, 1 - max(0, aheadX) / (clearance + 16))
+                        let side: Float = dz == 0 ? (e.id % 2 == 0 ? 1 : -1) : (dz > 0 ? 1 : -1)
+                        steerZ += side * (0.4 + weight * 1.4)
+                    }
+                }
+                let vx = dirX * e.speed
+                let vz = max(-e.speed * 0.9, min(e.speed * 0.9, steerZ * e.speed))
+                e.x += vx * dt
+                e.z += vz * dt
+                // Hard separation from obstacles so the saucer never clips through cover meshes.
+                for obs in world.obstacles {
+                    let minDist = obs.radius + e.radius + 0.5
+                    let dx = e.x - obs.x
+                    let dz = e.z - obs.z
+                    let d2 = dx * dx + dz * dz
+                    if d2 < minDist * minDist {
+                        let d = sqrtf(max(d2, 0.0001))
+                        e.x = obs.x + (dx / d) * minDist
+                        e.z = obs.z + (dz / d) * minDist
+                    }
+                }
+                e.z = max(-WorldMap.arenaHalfSize + 18, min(WorldMap.arenaHalfSize - 18, e.z))
                 e.y = 4.8 + sinf(time * 2.4 + Float(e.id)) * 0.65
                 e.treadPhase += dt * 3.0
                 if abs(e.x) > WorldMap.arenaHalfSize - 6 {

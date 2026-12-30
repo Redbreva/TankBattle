@@ -19,8 +19,8 @@ if [[ ! -x "$BIN_PATH" ]]; then
 fi
 
 APP_NAME="Tank Battle.app"
-VERSION="1.0.1"
-BUILD_NUM="2"
+VERSION="1.0.2"
+BUILD_NUM="3"
 
 WORK="$(mktemp -d)"
 APP="$WORK/$APP_NAME"

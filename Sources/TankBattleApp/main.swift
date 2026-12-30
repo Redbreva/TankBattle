@@ -359,7 +359,7 @@ if args.contains("--check") {
     if MetalRenderer(world: sim.world) == nil {
         fputs("TankBattle check warning: Metal unavailable\n", stderr)
     }
-    print("TankBattle v1.0.1 OK")
+    print("TankBattle v1.0.2 OK")
     exit(0)
 }
 
